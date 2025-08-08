@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    /* Thin width */
+}
+
+/* Track */
+::-webkit-scrollbar-track {
+    background: #979797;
+    /* Dark background */
+    border-radius: 10px;
+}
+
+/* Handle */
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(45deg, #5a31f4, #7b5eff);
+    /* Indigo gradient */
+    border-radius: 10px;
+    box-shadow: 0 0 5px #5a31f4;
+}
+
+/* Handle on Hover */
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(45deg, #7b5eff, #a991ff);
+    box-shadow: 0 0 10px #7b5eff;
+}

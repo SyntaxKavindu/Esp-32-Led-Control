@@ -1,0 +1,113 @@
+#include <Arduino.h>
+#include <WiFi.h>
+#include <WebServer.h>
+
+const char *ACCESS_SSID{"ESP32_AP"};      // Name of the access point
+const char *ACCESS_PASSWORD{"123456789"}; // Password for the access point
+const char *SSID{""};          // Name of the station
+const char *PASSWORD{""};      // Password for the station
+
+// Timeout for WiFi connection (in seconds)
+const int WIFI_TIMEOUT = 20;
+
+WebServer server(80); // Create a web server on port 80
+
+void handleRoot()
+{
+  server.send(200, "text/plain", "ESP 32 Server Running...");
+}
+
+void getLED()
+{
+  // Send the LED Status as json string
+  server.send(200, "application/json", "{\"status\": " + String(digitalRead(LED_BUILTIN)) + ",\"message\":\"success\"}");
+}
+
+void handleLED()
+{
+  // Toggle the LED
+  digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));
+  // Send the LED Status as json string
+  server.send(200, "application/json", "{\"status\": " + String(digitalRead(LED_BUILTIN)) + ",\"message\":\"success\"}");
+}
+
+void connectToWiFi()
+{
+  Serial.println("Connecting to WiFi...");
+  WiFi.begin(SSID, PASSWORD);
+
+  unsigned long startAttemptTime = millis();
+
+  // Wait for connection or timeout
+  while (WiFi.status() != WL_CONNECTED && millis() - startAttemptTime < WIFI_TIMEOUT * 1000)
+  {
+    delay(500);
+    Serial.print(".");
+  }
+
+  // Check if the connection was successful
+  if (WiFi.status() != WL_CONNECTED)
+  {
+    Serial.println("\nFailed to connect to WiFi!");
+    if (WiFi.status() == WL_NO_SSID_AVAIL)
+    {
+      Serial.println("Error: SSID not found. Please check your SSID.");
+    }
+    else if (WiFi.status() == WL_CONNECT_FAILED)
+    {
+      Serial.println("Error: Connection failed. Please check your password.");
+    }
+    else
+    {
+      Serial.println("Error: Unknown connection error.");
+    }
+  }
+  else
+  {
+    Serial.println("\nWiFi connected!");
+    Serial.println("Wifi IP address: " + WiFi.localIP().toString());
+  }
+}
+
+void setup()
+{
+  Serial.begin(921600);
+  pinMode(LED_BUILTIN, OUTPUT);
+
+  // Change ESP32 Wifi Mode
+  WiFi.mode(WIFI_AP_STA);
+
+  // Connect to Wi-Fi
+  connectToWiFi();
+
+  // Set Soft Configuration
+  // WiFi.softAPConfig(IPAddress(192, 168, 100, 1), IPAddress(192, 168, 100, 1), IPAddress(255, 255, 255, 0));
+
+  // Start the ESP32 as an Access Point
+  WiFi.softAP(ACCESS_SSID, ACCESS_PASSWORD);
+
+  // Print the IP address of the ESP32
+  Serial.print("Access Point IP address: ");
+  Serial.println(WiFi.softAPIP());
+
+  // Define routes
+  server.on("/", HTTP_GET, handleRoot);    // Call handleRoot() when the root URL is accessed
+  server.on("/api/led", HTTP_GET, getLED); // Call handleLED() when the /api/led URL is accessed
+  server.on("/api/led", HTTP_POST, handleLED);
+
+  // Start the server
+  server.begin();
+  Serial.println("Web server started");
+  Serial.print("Server Can Access IP Address: " + WiFi.localIP().toString() + " " + WiFi.softAPIP().toString());
+}
+
+void loop()
+{
+  // Check if WiFi is still connected
+  if (WiFi.status() != WL_CONNECTED)
+  {
+    Serial.println("WiFi disconnected. Attempting to reconnect...");
+    connectToWiFi();
+  }
+  server.handleClient(); // Handle incoming client requests
+}
